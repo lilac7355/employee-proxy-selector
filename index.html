@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>追分道班請假找代理人</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用 Inter 字體以確保現代感和跨平台一致性 */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        /* 簡單的旋轉動畫 */
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 md:p-10 bg-gray-50">
+
+    <div class="max-w-2xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden">
+        
+        <!-- 標題區 -->
+        <header class="bg-indigo-600 p-6 text-white">
+            <h1 class="text-2xl font-bold">追分道班請假找代理人</h1>
+            <p class="text-indigo-200 text-sm mt-1">資料已連線至雲端資料庫，記錄將永久保存。</p>
+        </header>
+
+        <!-- 表單區 -->
+        <main class="p-6 space-y-6">
+            
+            <!-- 查詢結果顯示區 -->
+            <div id="result-box" class="min-h-[100px] p-4 border rounded-lg bg-yellow-50 border-yellow-300 text-gray-700">
+                <p class="font-semibold text-yellow-700">🔍 請填寫上方欄位後，點擊「查找代理人」按鈕。</p>
+            </div>
+
+            <form id="proxy-form" class="space-y-4">
+                
+                <!-- 員工ID (請假人) -->
+                <div>
+                    <label for="employeeId" class="block text-sm font-medium text-gray-700 mb-1">
+                        請假員工姓名 (ID)
+                    </label>
+                    <select id="employeeId" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                        <option value="" disabled selected>請選擇請假員工...</option>
+                    </select>
+                </div>
+
+                <!-- 假別選項 (已新增公假) -->
+                <div>
+                    <label for="leaveType" class="block text-sm font-medium text-gray-700 mb-1">
+                        假別選擇
+                    </label>
+                    <select id="leaveType" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                        <option value="" disabled selected>請選擇假別...</option>
+                    </select>
+                </div>
+
+                <!-- 日期區間 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- 開始日期 (必填) -->
+                    <div>
+                        <label for="startDate" class="block text-sm font-medium text-gray-700 mb-1">
+                            開始日期 (必填)
+                        </label>
+                        <input type="date" id="startDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                    </div>
+
+                    <!-- 結束日期 (必填) -->
+                    <div>
+                        <label for="endDate" class="block text-sm font-medium text-gray-700 mb-1">
+                            結束日期 (必填)
+                        </label>
+                        <input type="date" id="endDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                    </div>
+                </div>
+
+                <!-- 時間區間 (可選) -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- 開始時間 -->
+                    <div>
+                        <label for="startTime" class="block text-sm font-medium text-gray-700 mb-1">
+                            開始時間 (HH:MM，留空即全天)
+                        </label>
+                        <input type="time" id="startTime" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                    </div>
+
+                    <!-- 結束時間 -->
+                    <div>
+                        <label for="endTime" class="block text-sm font-medium text-gray-700 mb-1">
+                            結束時間 (HH:MM，留空即全天)
+                        </label>
+                        <input type="time" id="endTime" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                    </div>
+                </div>
+
+                <!-- 查詢按鈕 (觸發候選名單生成) -->
+                <button type="button" id="searchButton" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md transition duration-200 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-indigo-300">
+                    查找代理人
+                </button>
+            </form>
+            
+            <!-- 代理人選擇區 (第二階段，初始隱藏) -->
+            <div id="selection-area" class="hidden space-y-4 pt-4 border-t border-gray-100">
+                <div>
+                    <label for="substituteSelect" class="block text-sm font-medium text-gray-700 mb-1 font-bold">
+                        第二步：從可用名單中選擇最終代理人
+                    </label>
+                    <select id="substituteSelect" class="w-full p-3 border border-indigo-500 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                        <option value="" disabled selected>請選擇一位代理人...</option>
+                    </select>
+                </div>
+                <!-- 確認按鈕 (觸發最終結果顯示) -->
+                <button type="button" id="confirmButton" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md transition duration-200 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-green-300">
+                    確認選擇這位代理人
+                </button>
+            </div>
+
+            <!-- 休假人員與代理人資訊區 (更新) -->
+            <div id="active-leaves-area" class="mt-6 pt-4 border-t border-gray-100">
+                <h3 class="text-lg font-bold text-gray-800 mb-2">📅 當前休假人員與代理人職責 
+                    <span id="auth-status" class="text-xs font-normal text-gray-500">(正在連線...)</span>
+                </h3>
+                <ul id="active-leaves-list" class="space-y-2 text-sm">
+                    <!-- 列表會在這裡動態生成 -->
+                    <li class="text-gray-500">正在等待資料庫連線...</li>
+                </ul>
+            </div>
+            
+            <!-- 數據備註區 -->
+            <div class="pt-4 border-t border-gray-100 mt-6">
+                <p class="text-xs text-gray-400">
+                    **簡化規則：** 已移除部門/職務限制。特權代理人優先排序。
+                </p>
+                <p class="text-xs text-gray-400">
+                    **衝突檢查：** 如果時間留空，系統內部將使用該日期的 00:00 - 23:59 進行精確衝突檢查，但在下方列表**將不會顯示時間**。<br>
+                    *例外：許明祥 (E001) 和 呂信忠 (E003) 不受代理人數限制。*
+                </p>
+                <p class="text-xs text-red-500 mt-1">
+                    註：請假區間包含日期和時間 (HH:MM)。
+                </p>
+                <p class="text-xs text-red-500 mt-1">
+                    **偵錯提示：** 請打開瀏覽器控制台 (F12) 報告最後的日誌訊息。
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        // --- Firebase 模組導入 ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, deleteDoc, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 狀態變數 ---
+        let app = null;
+        let db = null;
+        let auth = null;
+        let userId = null;
+        let isAuthReady = false;
+        let isDataLoading = true;      // 追蹤資料是否首次加載完成
+        let isTimeoutError = false;    // 追蹤是否發生連線超時錯誤
+        let loadingTimeout = null;     // 計時器/Interval
+        let secondsElapsed = 0;        // 新增：追蹤已過去的秒數
+        const LOADING_THRESHOLD_MS = 10000; // 10 秒超時限制
+        
+        // 從全域變數獲取配置和 App ID
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // 雲端資料同步狀態
+        let leaves = []; // 活躍請假記錄
+
+        // --- 核心資料定義 (Data Definition) ---
+        const LEAVE_TYPES = [
+            "休假 (Annual Leave)",
+            "病假 (Sick Leave)",
+            "事假 (Personal Leave)",
+            "喪假 (Bereavement Leave)",
+            "身心調適假 (Mental Health Leave)",
+            "公假 (Official Leave)" 
+        ];
+
+        const SPECIAL_AGENT_A_ID = "E001"; // 許明祥
+        const SPECIAL_AGENT_B_ID = "E003"; // 呂信忠
+
+        const employeeData = [
+            {"id": "E001", "name": "許明祥"}, 
+            {"id": "E002", "name": "王子源"},
+            {"id": "E003", "name": "呂信忠"},
+            {"id": "E004", "name": "吳欣峰"},
+            {"id": "E005", "name": "許景翔"},
+            {"id": "E006", "name": "劉訓宏"},
+            {"id": "E007", "name": "許釋晟"},
+            {"id": "E008", "name": "許宗文"},
+            {"id": "E009", "name": "劉柏榕"},
+            {"id": "E010", "name": "楊焜淵"},
+            {"id": "E011", "name": "謝傑儒"},
+            {"id": "E012", "name": "蘇俊瑋"},
+        ];
+
+        // --- 輔助函數 ---
+
+        /**
+         * 結合日期和時間字串，返回一個 Date 物件 (在本地時區)。
+         * @param {string} dateStr YYYY-MM-DD
+         * @param {string} timeStr HH:MM
+         * @returns {Date} 完整的 Date 物件
+         */
+        function combineDateTime(dateStr, timeStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const [hour, minute] = timeStr.split(':').map(Number);
+            // 月份是 0-based，所以要減 1。
+            return new Date(year, month - 1, day, hour, minute);
+        }
+
+        // 輔助函數：根據 ID 查找員工姓名
+        function getEmployeeNameById(id) {
+            const employee = employeeData.find(emp => emp.id === id);
+            return employee ? employee.name : id;
+        }
+
+        /**
+         * 檢查潛在代理人是否在請求的日期/時間範圍內已安排休假或已擔任其他人的代理人。
+         */
+        function isAvailable(employeeId, startDateStr, startTimeStr, endDateStr, endTimeStr) {
+            if (isTimeoutError) return false; 
+
+            const currentLeaves = leaves; 
+
+            const reqStart = combineDateTime(startDateStr, startTimeStr).getTime();
+            const reqEnd = combineDateTime(endDateStr, endTimeStr).getTime();
+
+            if (isNaN(reqStart) || isNaN(reqEnd) || reqStart >= reqEnd) {
+                return false; 
+            }
+
+            const checkOverlap = (leave) => {
+                const leaveStart = combineDateTime(leave.start, leave.startTime).getTime();
+                const leaveEnd = combineDateTime(leave.end, leave.endTime).getTime();
+                
+                return reqStart < leaveEnd && reqEnd > leaveStart; 
+            };
+
+            // 1. 檢查員工是否在該日期/時間範圍內休自己的假
+            for (const leave of currentLeaves) {
+                if (leave.id === employeeId) {
+                    if (checkOverlap(leave)) {
+                        return false; 
+                    }
+                }
+            }
+
+            // 2. 檢查員工是否已經是其他人的代理人 (單日單代理限制，特權除外)
+            const isSpecialAgent = employeeId === SPECIAL_AGENT_A_ID || employeeId === SPECIAL_AGENT_B_ID;
+
+            if (!isSpecialAgent) {
+                for (const leave of currentLeaves) {
+                    if (leave.proxyId === employeeId) { 
+                        if (checkOverlap(leave)) {
+                            return false; 
+                        }
+                    }
+                }
+            }
+            
+            return true; 
+        }
+
+        /**
+         * 尋找並返回所有可用的代理人名單 (按優先級排序)。
+         */
+        function getAvailableCandidates(employeeIdToFind, data, startDate, startTime, endDate, endTime) {
+            if (isTimeoutError) return { header: '錯誤', candidates: null, error: "連線超時，無法執行查詢。" };
+
+            const leavingEmployee = data.find(emp => emp.id === employeeIdToFind);
+            const header = `${leavingEmployee.name} (${leavingEmployee.id}) 請假`;
+            const candidates = [];
+
+            // 步驟 1 & 2: 處理許明祥/呂信忠的特殊代理規則
+            if (employeeIdToFind === SPECIAL_AGENT_A_ID) { 
+                if (isAvailable(SPECIAL_AGENT_B_ID, startDate, startTime, endDate, endTime)) {
+                    const substitute = data.find(emp => emp.id === SPECIAL_AGENT_B_ID);
+                    substitute.type = '指定代理人';
+                    candidates.push(substitute);
+                    return { header, candidates }; 
+                } else {
+                    return { header, candidates: null, error: "錯誤：許明祥的指定代理人呂信忠在該日期/時間範圍內正在休假或已衝突。" };
+                }
+            } else if (employeeIdToFind === SPECIAL_AGENT_B_ID) { 
+                if (isAvailable(SPECIAL_AGENT_A_ID, startDate, startTime, endDate, endTime)) {
+                    const substitute = data.find(emp => emp.id === SPECIAL_AGENT_A_ID);
+                    substitute.type = '指定代理人';
+                    candidates.push(substitute);
+                    return { header, candidates }; 
+                } else {
+                    return { header, candidates: null, error: "錯誤：呂信忠的指定代理人許明祥在該日期/時間範圍內正在休假或已衝突。" };
+                }
+            }
+
+            // 步驟 3: 處理其他員工的代理規則 (特權優先)
+            for (const specialId of [SPECIAL_AGENT_A_ID, SPECIAL_AGENT_B_ID]) {
+                if (isAvailable(specialId, startDate, startTime, endDate, endTime)) {
+                    const specialAgent = data.find(emp => emp.id === specialId);
+                    candidates.push({...specialAgent, type: '特權代理人'}); 
+                }
+            }
+            
+            // 尋找所有其他可用的普通員工
+            data.forEach(emp => {
+                const isSelf = emp.id === employeeIdToFind;
+                const isSpecialAgent = emp.id === SPECIAL_AGENT_A_ID || emp.id === SPECIAL_AGENT_B_ID;
+                
+                if (!isSelf && !isSpecialAgent && isAvailable(emp.id, startDate, startTime, endDate, endTime)) {
+                    if (!candidates.some(c => c.id === emp.id)) { 
+                        candidates.push({...emp, type: '一般候補員工'});
+                    }
+                }
+            });
+
+            if (candidates.length === 0) {
+                 return { header, candidates: null, error: "找不到任何可用的代理人 (所有員工在該日期/時間都已休假或已擔任其他人的代理人)。" };
+            }
+
+            return { header, candidates };
+        }
+
+        /**
+         * 處理取消請假的邏輯：從 Firestore 移除指定記錄。
+         */
+        async function cancelLeave(docId) {
+            if (!isAuthReady || isTimeoutError) {
+                renderResult('error', '取消失敗', '系統正在初始化或連線超時，請稍候再試。');
+                return;
+            }
+            
+            const leavesRef = collection(db, `artifacts/${appId}/public/data/leaves`);
+            try {
+                console.log(`[DEBUG] 嘗試刪除文件: ${docId}`);
+                await deleteDoc(doc(leavesRef, docId));
+                console.log(`[DEBUG] 文件刪除成功: ${docId}`);
+                renderResult('success', '請假已取消', '請假記錄已從雲端資料庫移除，列表將自動更新。');
+            } catch (error) {
+                console.error("[ERROR] 移除文件時發生錯誤: ", error);
+                renderResult('error', '取消失敗', `移除請假記錄時發生錯誤：${error.message}`);
+            }
+        }
+
+        // --- UI 處理邏輯 (UI Logic) ---
+        const employeeSelect = document.getElementById('employeeId');
+        const leaveSelect = document.getElementById('leaveType');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const startTimeInput = document.getElementById('startTime');
+        const endTimeInput = document.getElementById('endTime');
+
+        const searchButton = document.getElementById('searchButton');
+        const confirmButton = document.getElementById('confirmButton');
+        const resultBox = document.getElementById('result-box');
+        const selectionArea = document.getElementById('selection-area');
+        const substituteSelect = document.getElementById('substituteSelect');
+        const activeLeavesList = document.getElementById('active-leaves-list'); 
+        const authStatusSpan = document.getElementById('auth-status');
+        
+        // 緩存查詢結果的資訊
+        let currentQueryInfo = {};
+
+        // 處理超時錯誤狀態並更新 UI
+        function handleTimeoutError() {
+            console.log(`[TIMEOUT] 觸發超時錯誤流程。isDataLoading=${isDataLoading}`);
+            if (loadingTimeout) {
+                clearInterval(loadingTimeout); // 確保停止計時器
+                loadingTimeout = null;
+                console.log("[TIMEOUT] 已清除計時器。");
+            }
+            isAuthReady = false; 
+            isDataLoading = false; 
+            isTimeoutError = true;
+            authStatusSpan.textContent = '(連線超時)';
+            authStatusSpan.classList.add('text-red-500');
+            authStatusSpan.classList.remove('text-gray-500', 'text-green-500');
+            displayActiveLeaves(); // 強制 UI 更新以顯示錯誤訊息
+        }
+
+
+        // 填充員工和假別下拉選單
+        function populateSelectors() {
+            employeeData.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.id;
+                option.textContent = `${emp.name} (${emp.id})`; 
+                employeeSelect.appendChild(option);
+            });
+
+            LEAVE_TYPES.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = type;
+                leaveSelect.appendChild(option);
+            });
+        }
+
+        // 顯示當前休假人員與代理人列表 (由 onSnapshot 觸發)
+        function displayActiveLeaves() {
+            // 處理超時錯誤狀態 (優先級最高)
+            if (isTimeoutError) {
+                activeLeavesList.innerHTML = `
+                    <li class="p-4 bg-red-100 rounded-lg border border-red-400 text-red-800">
+                        <h4 class="font-bold">❌ 資料同步失敗或超時 (超過 ${LOADING_THRESHOLD_MS / 1000} 秒)</h4>
+                        <p class="text-sm mt-1">
+                            **偵錯資訊：** 請檢查瀏覽器控制台的日誌，報告最後一條訊息給開發者。<br>
+                            **解決步驟：** 請檢查您的網路連線是否穩定，然後**重新整理頁面**。
+                        </p>
+                    </li>
+                `;
+                renderResult('error', '連線問題', '無法在預期時間內載入請假資料，請檢查網路。');
+                return; 
+            }
+
+
+            // 處理資料加載狀態
+            if (isDataLoading) {
+                // 只有在未超時且正在加載時才顯示 spinner
+                activeLeavesList.innerHTML = `
+                    <li class="text-gray-500 p-4 border border-gray-200 rounded-lg flex items-center justify-center space-x-2">
+                        <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>正在從雲端同步請假記錄... (**${secondsElapsed} 秒**)</span>
+                    </li>
+                `;
+                return;
+            }
+            
+            const nowTime = Date.now();
+
+            // 過濾掉結束時間戳記早於現在的請假記錄 (使用內部衝突檢查時間)
+            const filteredLeaves = leaves.filter(leave => {
+                const leaveEndTimestamp = combineDateTime(leave.end, leave.endTime).getTime();
+                return leaveEndTimestamp > nowTime;
+            });
+
+
+            if (filteredLeaves.length === 0) {
+                activeLeavesList.innerHTML = '<li class="text-gray-500 p-2 border border-gray-200 rounded-lg">目前沒有員工在休假中。</li>';
+                return;
+            }
+
+            const listItems = filteredLeaves.map(leave => { 
+                const name = getEmployeeNameById(leave.id);
+                const proxyName = getEmployeeNameById(leave.proxyId); 
+
+                // 根據儲存的旗標決定是否顯示時間
+                const displayStart = leave.start + (leave.hasStartTime ? ` ${leave.startTime}` : '');
+                const displayEnd = leave.end + (leave.hasEndTime ? ` ${leave.endTime}` : '');
+
+
+                // 格式化輸出
+                return `<li class="p-2 bg-gray-50 rounded-lg border border-gray-200 shadow-sm flex justify-between items-center">
+                            <div>
+                                <div class="font-semibold text-indigo-700">${name}</div>
+                                <div class="mt-0.5 ml-2 text-xs text-gray-600">
+                                    假別：<span class="text-gray-700 font-medium">${leave.leaveType}</span>
+                                </div>
+                                <div class="mt-0.5 ml-2 text-xs text-gray-600">
+                                    區間：
+                                    <span class="text-red-600 font-medium">${displayStart}</span> 
+                                    至 
+                                    <span class="text-red-600 font-medium">${displayEnd}</span>
+                                </div>
+                                <div class="mt-0.5 ml-2 text-xs text-gray-600">
+                                    職務代理人：<span class="text-green-600 font-medium">${proxyName}</span>
+                                </div>
+                            </div>
+                            <!-- 新增取消按鈕，使用 Firestore 的 document ID 作為 key -->
+                            <button type="button" 
+                                    class="cancel-leave-btn bg-red-500 hover:bg-red-600 text-white text-xs font-semibold py-1 px-2 rounded-lg transition duration-150"
+                                    data-doc-id="${leave.docId}">
+                                取消請假
+                            </button>
+                        </li>`;
+            }).join('');
+
+            activeLeavesList.innerHTML = listItems;
+        }
+
+        // 渲染結果到UI
+        function renderResult(status, header, message) {
+            let bgColor = 'bg-yellow-50';
+            let borderColor = 'border-yellow-300';
+            let textColor = 'text-gray-700';
+            let icon = '🔍';
+
+            if (status === 'success') {
+                bgColor = 'bg-green-50';
+                borderColor = 'border-green-300';
+                textColor = 'text-green-800';
+                icon = '✅';
+            } else if (status === 'fail' || status === 'error') {
+                bgColor = 'bg-red-50';
+                borderColor = 'border-red-300';
+                textColor = 'text-red-800';
+                icon = '❌';
+            } else if (status === 'pending') {
+                bgColor = 'bg-blue-50';
+                borderColor = 'border-blue-300';
+                textColor = 'text-blue-800';
+                icon = '📝';
+            }
+
+            // 使用正則表達式將 **粗體** 轉換為 <b> 標籤
+            let formattedMessage = message.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
+            let html = `<div class="font-bold text-lg mb-2 ${textColor}">${icon} ${header || '系統訊息'}</div>`;
+            html += `<p class="text-base">${formattedMessage}</p>`;
+            
+            resultBox.className = `min-h-[100px] p-4 border rounded-lg ${bgColor} ${borderColor} ${textColor}`;
+            resultBox.innerHTML = html;
+        }
+
+        // --- Firebase/Auth/Firestore 初始化 ---
+
+        // 設置日誌級別，方便調試
+        setLogLevel('debug'); 
+
+        // 檢查配置完整性
+        if (Object.keys(firebaseConfig).length === 0 || !firebaseConfig.apiKey) {
+            console.error("[ERROR] Firebase 配置遺失或無效。");
+            authStatusSpan.textContent = '(配置錯誤)';
+            authStatusSpan.classList.add('text-red-500');
+            handleTimeoutError(); // 配置無效，直接進入錯誤狀態
+        } else {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                console.log("[DEBUG] Firebase 初始化成功。");
+                
+                // 視覺計時器和強制超時檢查
+                loadingTimeout = setInterval(() => {
+                    secondsElapsed++;
+                    displayActiveLeaves(); // 強制 UI 更新，顯示已過去的秒數
+                    
+                    if (secondsElapsed >= LOADING_THRESHOLD_MS / 1000) {
+                        if (isDataLoading) {
+                            // 時間到，且資料尚未載入，觸發超時錯誤
+                            console.log(`[TIMEOUT CHECK] 超過 ${LOADING_THRESHOLD_MS / 1000} 秒，isDataLoading仍為true。`);
+                            handleTimeoutError();
+                        }
+                        // 如果已經成功連線 (isDataLoading = false)，但計時器還在跑，就停止它
+                        if (!isDataLoading && loadingTimeout) {
+                             clearInterval(loadingTimeout);
+                             loadingTimeout = null;
+                             console.log("[DEBUG] 資料已載入，停止超時計時器。");
+                        }
+                    }
+                }, 1000); 
+
+            } catch (error) {
+                console.error("[ERROR] Firebase 初始化錯誤:", error);
+                authStatusSpan.textContent = '(初始化錯誤)';
+                authStatusSpan.classList.add('text-red-500');
+                renderResult('error', '初始化失敗', `應用程式初始化時發生錯誤：${error.message}`);
+                handleTimeoutError(); 
+                return;
+            }
+
+            // 處理認證
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    isAuthReady = true;
+                    console.log(`[AUTH] 身份驗證成功，User ID: ${userId}`);
+                    authStatusSpan.textContent = `(已連線 - ID: ${userId})`;
+                    authStatusSpan.classList.add('text-green-500');
+                    authStatusSpan.classList.remove('text-gray-500');
+                    listenForLeaves(); // 認證完成後，開始監聽資料庫
+                } else {
+                    console.log("[AUTH] 未登入，嘗試自動登入...");
+                    // 嘗試用 custom token 登入
+                    try {
+                        if (initialAuthToken) {
+                            console.log("[AUTH] 使用自定義 Token 登入中...");
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            console.log("[AUTH] 使用匿名登入中...");
+                            // 如果沒有 custom token，則匿名登入
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("[ERROR] Firebase 身份驗證失敗:", error);
+                        // 如果認證失敗，立即觸發超時錯誤
+                        handleTimeoutError();
+                        renderResult('error', '認證失敗', `無法連接到資料庫：${error.message}`);
+                    }
+                }
+            });
+        }
+
+        /**
+         * 監聽 Firestore 中的請假記錄，並在資料變動時更新 UI。
+         */
+        function listenForLeaves() {
+            if (!db || !isAuthReady || isTimeoutError) return;
+            console.log("[DEBUG] 開始設置 Firestore 資料庫監聽 (onSnapshot)。");
+
+            // 公用資料路徑: /artifacts/{appId}/public/data/{collectionName}
+            const leavesCollectionPath = `artifacts/${appId}/public/data/leaves`;
+            const leavesRef = collection(db, leavesCollectionPath);
+
+            // 設置快照監聽器，實時同步資料
+            onSnapshot(leavesRef, (snapshot) => {
+                console.log(`[FIRESTORE] 接收到 ${snapshot.size} 筆請假記錄快照。`);
+
+                leaves = [];
+                snapshot.forEach(doc => {
+                    // 將 document ID 和資料一起儲存到 leaves 陣列中
+                    leaves.push({ docId: doc.id, ...doc.data() });
+                });
+                
+                // 成功載入資料，清除計時器
+                if (loadingTimeout) {
+                    clearInterval(loadingTimeout);
+                    loadingTimeout = null;
+                    console.log("[DEBUG] 資料成功載入，清除超時計時器。");
+                }
+                
+                isDataLoading = false; // 首次快照完成，資料加載完畢
+                isTimeoutError = false; // 重設錯誤旗標
+                secondsElapsed = 0; // 重設秒數
+                displayActiveLeaves();
+            }, (error) => {
+                console.error("[ERROR] Firestore 快照監聽錯誤:", error);
+                // Snapshot 發生錯誤，也觸發超時錯誤流程
+                handleTimeoutError();
+            });
+        }
+
+
+        // --- 階段 1: 查找候選人 ---
+        searchButton.addEventListener('click', () => {
+            if (!isAuthReady || isDataLoading || isTimeoutError) {
+                 renderResult('error', '系統未準備好', '請等待資料庫連線與資料同步完成後再進行查詢。若出現超時錯誤，請重新整理頁面。');
+                 return;
+            }
+            // ... (其餘邏輯與之前相同)
+            const employeeId = employeeSelect.value;
+            const leaveType = leaveSelect.value;
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            
+            // 檢查使用者是否明確輸入了時間
+            const hasStartTime = !!startTimeInput.value;
+            const hasEndTime = !!endTimeInput.value;
+
+            // 獲取時間輸入值 (如果留空，則使用預設值進行內部衝突檢查)
+            let startTime = hasStartTime ? startTimeInput.value : '00:00'; 
+            let endTime = hasEndTime ? endTimeInput.value : '23:59'; 
+
+            selectionArea.classList.add('hidden'); // 隱藏選擇區
+
+            if (!employeeId || !leaveType || !startDate || !endDate) {
+                renderResult('error', '輸入錯誤', '請填寫員工、假別和日期欄位。');
+                return;
+            }
+
+            // 檢查時間邏輯錯誤：開始日期/時間必須早於結束日期/時間
+            const startTimestamp = combineDateTime(startDate, startTime).getTime();
+            const endTimestamp = combineDateTime(endDate, endTime).getTime();
+
+            if (startTimestamp >= endTimestamp) {
+                renderResult('error', '日期/時間無效', '開始時間必須早於結束時間。');
+                return;
+            }
+
+            // 執行查找所有候選人
+            const result = getAvailableCandidates(employeeId, employeeData, startDate, startTime, endDate, endTime);
+            
+            // 緩存完整的查詢資訊，包括內部使用的時間和顯示用的旗標
+            currentQueryInfo = { 
+                employeeId, 
+                leaveType, 
+                startDate, 
+                startTime, 
+                endDate, 
+                endTime, 
+                hasStartTime: hasStartTime, 
+                hasEndTime: hasEndTime, 
+                header: result.header 
+            };
+            
+            // 處理顯示在結果區的訊息中的時間 (只顯示有輸入的部分)
+            const displayStart = startDate + (hasStartTime ? ` ${startTime}` : '');
+            const displayEnd = endDate + (hasEndTime ? ` ${endTime}` : '');
+
+
+            // 處理找不到候選人的錯誤
+            if (result.error) {
+                renderResult('fail', `請假員工：${getEmployeeNameById(employeeId)}`, result.error);
+                return;
+            }
+
+            // 找到候選人，準備渲染選擇區
+            
+            // 1. 清空舊選項並重新加入預設選項
+            substituteSelect.innerHTML = '<option value="" disabled selected>請選擇一位代理人...</option>';
+            
+            // 2. 填充新選項
+            result.candidates.forEach(candidate => {
+                const option = document.createElement('option');
+                option.value = candidate.id;
+                option.textContent = `${candidate.name} (${candidate.id}) - ${candidate.type}`;
+                substituteSelect.appendChild(option);
+            });
+
+            // 3. 顯示選擇區並提示用戶
+            selectionArea.classList.remove('hidden');
+            renderResult('pending', 
+                `請假區間：${displayStart} 至 ${displayEnd}`, 
+                `✅ 成功找到 ${result.candidates.length} 位可用代理人。請從下方的選單中選擇一位，然後點擊確認按鈕。`);
+        });
+
+        // --- 階段 2: 確認最終選擇 (寫入 Firestore) ---
+        confirmButton.addEventListener('click', async () => {
+            if (!isAuthReady || isDataLoading || isTimeoutError) {
+                 renderResult('error', '系統未準備好', '請等待資料同步完成後再確認。若出現超時錯誤，請重新整理頁面。');
+                 return;
+            }
+            const selectedAgentId = substituteSelect.value;
+
+            if (!selectedAgentId) {
+                renderResult('error', currentQueryInfo.header, '請先從下拉式選單中選擇一位代理人！');
+                return;
+            }
+
+            const selectedAgent = employeeData.find(emp => emp.id === selectedAgentId);
+            const originalEmployee = employeeData.find(emp => emp.id === currentQueryInfo.employeeId);
+            
+            // --- 準備資料寫入 Firestore ---
+            const newLeaveRecord = {
+                id: currentQueryInfo.employeeId,
+                leaveType: currentQueryInfo.leaveType,
+                start: currentQueryInfo.startDate,
+                startTime: currentQueryInfo.startTime, // 內部衝突檢查用 (00:00/實際時間)
+                hasStartTime: currentQueryInfo.hasStartTime, // 顯示用旗標
+                end: currentQueryInfo.endDate,
+                endTime: currentQueryInfo.endTime, // 內部衝突檢查用 (23:59/實際時間)
+                hasEndTime: currentQueryInfo.hasEndTime, // 顯示用旗標
+                proxyId: selectedAgentId,
+                createdAt: new Date().toISOString(),
+                createdBy: userId 
+            };
+
+            const leavesRef = collection(db, `artifacts/${appId}/public/data/leaves`);
+
+            try {
+                console.log("[DEBUG] 嘗試將請假記錄寫入 Firestore...");
+                await addDoc(leavesRef, newLeaveRecord);
+                console.log("[DEBUG] 寫入 Firestore 成功。");
+                
+                // 處理顯示在結果區的訊息
+                const displayStart = currentQueryInfo.startDate + (currentQueryInfo.hasStartTime ? ` ${currentQueryInfo.startTime}` : '');
+                const displayEnd = currentQueryInfo.endDate + (currentQueryInfo.hasEndTime ? ` ${currentQueryInfo.endTime}` : '');
+                
+                let message = '';
+                if (currentQueryInfo.employeeId === SPECIAL_AGENT_A_ID && selectedAgentId === SPECIAL_AGENT_B_ID) {
+                     message = `**職務代理人確認：** ${selectedAgent.name} （ID: ${selectedAgent.id}） **已根據特殊規則指定。**`;
+                } else if (currentQueryInfo.employeeId === SPECIAL_AGENT_B_ID && selectedAgentId === SPECIAL_AGENT_A_ID) {
+                     message = `**職務代理人確認：** ${selectedAgent.name} （ID: ${selectedAgent.id}） **已根據特殊規則指定。**`;
+                } else if (selectedAgentId === SPECIAL_AGENT_A_ID || selectedAgentId === SPECIAL_AGENT_B_ID) {
+                     message = `**職務代理人確認：** ${selectedAgent.name} （ID: ${selectedAgent.id}） **已指定為特權代理人。**`;
+                } else {
+                     message = `**職務代理人確認：** ${selectedAgent.name} （ID: ${selectedAgent.id}） **已指定為候補代理人。**`;
+                }
+
+                renderResult('success', 
+                    `${originalEmployee.name} (${originalEmployee.id}) 請【${currentQueryInfo.leaveType}】確認結果`,
+                    message + `<br>請假區間：${displayStart} 至 ${displayEnd}。**記錄已儲存至雲端。**`
+                );
+            } catch (error) {
+                console.error("[ERROR] 儲存文件時發生錯誤: ", error);
+                renderResult('error', '儲存失敗', `無法將記錄儲存到資料庫：${error.message}`);
+            }
+
+            // 清理 UI
+            selectionArea.classList.add('hidden');
+        });
+
+        // --- 取消請假按鈕的事件委派 (Event Delegation) ---
+        activeLeavesList.addEventListener('click', (event) => {
+            const button = event.target.closest('.cancel-leave-btn');
+            if (button) {
+                const docId = button.dataset.docId;
+                if (docId) {
+                    cancelLeave(docId);
+                }
+            }
+        });
+
+        // 初始化：在頁面載入時填充下拉選單
+        populateSelectors();
+        // 首次呼叫以顯示 loading 狀態
+        displayActiveLeaves(); 
+    </script>
+</body>
+</html>
